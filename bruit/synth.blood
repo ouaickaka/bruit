@@ -225,19 +225,21 @@ fn finish(mut out: [f64], loud: f64) {
 
 fn put(mut out: Vec<u8>, v: u64, n: u64) { for k in 0..n { out.push(((v >> (8 * k)) & 255).to_u8()) } }
 
-/// A WAV file: one channel, 16 bits.
+/// A WAV file: two channels with the same samples, 16 bits. A file with one channel can be heard in one ear only.
 pub fn wav(samples: [f64]) -> Vec<u8> {
-    let bytes = samples.len() * 2
+    let bytes = samples.len() * 4
     let out: Vec<u8> = Vec.with_capacity<u8>(44 + bytes)
     for c in b"RIFF" { out.push(c) }
     put(mut out, 36 + bytes, 4)
     for c in b"WAVEfmt " { out.push(c) }
-    for (v, n) in [(16u64, 4u64), (1, 2), (1, 2), (RATE, 4), (RATE * 2, 4), (2, 2), (16, 2)] { put(mut out, v, n) }
+    for (v, n) in [(16u64, 4u64), (1, 2), (2, 2), (RATE, 4), (RATE * 4, 4), (4, 2), (16, 2)] { put(mut out, v, n) }
     for c in b"data" { out.push(c) }
     put(mut out, bytes, 4)
     for x in samples {
         let v = std.f64.round(std.num.clamp<f64>(x, -1.0, 1.0) * 32767.0).to_i64()
-        put(mut out, (if v < 0 { v + 65536 } else { v }).to_u64(), 2)
+        let both = (if v < 0 { v + 65536 } else { v }).to_u64()
+        put(mut out, both, 2)
+        put(mut out, both, 2)
     }
     out
 }

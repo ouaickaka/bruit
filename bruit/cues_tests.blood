@@ -122,8 +122,14 @@ test "back goes the other way" {
 
 test "a wav file says what it holds" {
     let w = wav([0.0, 1.0, -1.0])
-    assert w.len() == 50 && w[..4] == b"RIFF" && w[4] == 42 && w[40] == 6
-    assert w[46] == 255 && w[47] == 127 && w[48] == 1 && w[49] == 128
+    assert w.len() == 56 && w[..4] == b"RIFF" && w[4] == 48 && w[40] == 12
+    // Two channels, 48,000 frames and 192,000 bytes a second, 4 bytes a frame, 16 bits.
+    assert w[22] == 2 && w[24] == 128 && w[25] == 187 && w[29] == 238 && w[30] == 2 && w[32] == 4 && w[34] == 16
+    assert w[46] == 0 && w[48] == 255 && w[49] == 127 && w[52] == 1 && w[53] == 128
+    let cue = samples(Chimes {}, .Success, How {})
+    let file = wav(cue)
+    assert file.len() == 44 + cue.len() * 4
+    for k in 0..cue.len() { let at = 44 + k * 4; assert file[at..at + 2] == file[at + 2..at + 4] }
 }
 
 test "names go both ways" { for c in CUES { assert cue_named(c.name()) == .Some(c) }; assert cue_named("moo") == .None }

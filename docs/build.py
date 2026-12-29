@@ -26,7 +26,8 @@ def run(*args):
 def ribs(path):
     """How loud the cue is over time, as bars. Every cue has the same time scale, so short ones look short."""
     with wave.open(str(path)) as w:
-        x = struct.unpack(f"<{w.getnframes()}h", w.readframes(w.getnframes()))
+        ch = w.getnchannels()
+        x = struct.unpack(f"<{w.getnframes() * ch}h", w.readframes(w.getnframes()))[::ch]
         n = int(w.getframerate() * SPAN / BARS)
     loud = [math.sqrt(sum(v * v for v in x[k * n:(k + 1) * n]) / n) for k in range(BARS)]
     top = max(loud)
